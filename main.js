@@ -28,7 +28,20 @@ sun.position.set(-10, 10, -10);
 scene.add(sun);
 scene.add(new THREE.AmbientLight('#ffb070', 0.5));
 
+let progress = 0;
+window.addEventListener('scroll', () =>{
+    const maxScroll = document.body.scrollHeight - window.innerHeight;
+    progress=window.scrollY/maxScroll;
+});
 function animate(){
+    const targetZ = 10-progress*60;
+    camera.position.z+=(targetZ-camera.position.z)*0.05;
+    let shake = 0;
+    if (progress>0.3 &&progress<0.5){
+        shake=(progress - 0.3)*2;
+    }
+    camera.position.x = (Math.random()-0.5)*shake;
+    camera.position.y = 3+(Math.random() - 0.5)*shake;
     renderer.render(scene, camera);
     requestAnimationFrame(animate);
 }
