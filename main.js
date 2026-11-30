@@ -30,6 +30,10 @@ sun.position.set(-10, 10, -10);
 scene.add(sun);
 scene.add(new THREE.AmbientLight('#ffb070', 0.5));
 
+const throatLight = new THREE.PointLight("#ff4a1a", 0, 40);
+camera.add(throatLight);
+scene.add(camera);
+
 const worm = new THREE.Group();
 scene.add(worm);
 const wormSkin = new THREE.MeshStandardMaterial({
@@ -80,6 +84,23 @@ for (let i =0; i<6; i++){
     hinge.add(petal);
     petals.push(hinge);
 }
+
+const toothSkin = new THREE.MeshStandardMaterial({
+    color: '#d8c8a8',
+    roughness: 0.6,
+    flatShading: true
+});
+for (let r=0; r<12; r++){
+    for (let t=0; t<24; t++){
+        const angle=(t/24)* Math.PI*2+r*0.13;
+        const length = 1.5 +Math.random() * 1.5;
+        const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.35, length, 5), toothSkin);
+        tooth.position.set(Math.cos(angle)*7.6, Math.sin(angle)*7.6, -r*8);
+        tooth.lookAt(0,0,-r*8-3);
+        tooth.rotateX(Math.PI / 2);
+        worm.add(tooth);
+    }
+}
 worm.position.set(0, -20, -75);
 worm.rotation.x = -0.25;
 
@@ -89,8 +110,10 @@ window.addEventListener('scroll', () =>{
     progress=window.scrollY/maxScroll;
 });
 function animate(){
-    const targetZ = 10-progress*100;
+    let targetZ = 10-progress*100;
+    if (progress>0.8){targetZ=targetZ - (progress - 0.8) * 300;}
     camera.position.z+=(targetZ-camera.position.z)*0.05;
+    
     let shake = 0;
     if (progress>0.3 &&progress<0.5){
         shake=(progress - 0.3)*2;
@@ -108,6 +131,9 @@ function animate(){
     const inside = Math.min(depth/10,1);
     scene.fog.color.lerpColors(desertColor, throatColor, inside);
     scene.background = scene.fog.color;
+
+    throatLight.intensity = inside * 100;
+    sun.intensity = 2*(1-inside);
     camera.position.x =(Math.random()-0.5)*shake;
     camera.position.y= baseY + (Math.random()-0.5)*shake;
     camera.position.y = baseY+ (Math.random()-0.5)*shake;
