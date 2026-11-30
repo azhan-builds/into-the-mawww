@@ -6,6 +6,8 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#e8a25c');
 scene.fog = new THREE.Fog('#e8a25c', 10, 80);
+const desertColor = new THREE.Color('#e8a25c');
+const throatColor = new THREE.Color('#1a0603');
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth/ window.innerHeight, 0.1, 200);
 camera.position.set(0, 3, 10);
 
@@ -33,16 +35,53 @@ scene.add(worm);
 const wormSkin = new THREE.MeshStandardMaterial({
     color:'#5a3a22',
     roughness: 1,
+    flatShading: true,
     side: THREE.DoubleSide
 });
-for (let i = 0; i<40; i++){
-    const ringShape = new THREE.CylinderGeometry(8.6, 8, 5.4, 32,1, true);
-    const ring = new THREE.Mesh(ringShape, wormSkin);
+for (let i=0; i<40; i++){
+    const ringShape = new THREE.CylinderGeometry(8.6, 8, 5.4, 48, 6, true);
+    const bumps =[];
+    for (let k=0; k<7*48; k++){
+        bumps.push(1+(Math.random()-0.5)*0.12);
+    }
+    const p = ringShape.attributes.position;
+    for (let v = 0; v<p.count; v++){
+        const x = p.getX(v);
+        const y=p.getY(v);
+        const z = p.getZ(v);
+        const angle = Math.atan2(z, x);
+        const col= (Math.round(angle/(Math.PI*2)*48)+48)%48;
+        const row = Math.round((y+2.7)/5.4*6);
+        const bump = bumps[row*48+col];
+        p.setX(v, x*bump);
+        p.setZ(v, z*bump);
+    }
+
+    const ringSkin = wormSkin.clone();
+    ringSkin.color.offsetHSL(0, 0, (Math.random() -0.5)* 0.06);
+    const ring = new THREE.Mesh(ringShape, ringSkin);
     ring.rotation.x = Math.PI/2;
     ring.position.z = -i*5;
     worm.add(ring);
 }
-worm.position.set(0, -20, -35);
+const petals = [];
+for (let i =0; i<6; i++){
+    const angle = (i/6) * Math.PI*2;
+    const spin = new THREE.Group();
+    spin.rotation.z = angle;
+    worm.add(spin);
+    const hinge = new THREE.Group();
+    hinge.position.set(8.6, 0, 2.7);
+    spin.add(hinge);
+    const petalShape = new THREE.CylinderGeometry(0, 8.6,12,8, 1, true, Math.PI/3, Math.PI/3);
+    const petal = new THREE.Mesh(petalShape, wormSkin);
+    petal.rotation.x= Math.PI/2;
+    petal.position.set(-8.6, 0, 6);
+    hinge.add(petal);
+    petals.push(hinge);
+}
+worm.position.set(0, -20, -75);
+worm.rotation.x = -0.25;
 
 let progress = 0;
 window.addEventListener('scroll', () =>{
@@ -50,7 +89,7 @@ window.addEventListener('scroll', () =>{
     progress=window.scrollY/maxScroll;
 });
 function animate(){
-    const targetZ = 10-progress*60;
+    const targetZ = 10-progress*100;
     camera.position.z+=(targetZ-camera.position.z)*0.05;
     let shake = 0;
     if (progress>0.3 &&progress<0.5){
@@ -58,11 +97,28 @@ function animate(){
     }
     let rise = (progress - 0.5)/0.1;
     rise= Math.min(Math.max(rise, 0), 1);
-    worm.position.y = -20 + rise * 23;
-    camera.position.x = (Math.random()-0.5)*shake;
-    camera.position.y = 3+(Math.random() - 0.5)*shake;
+    worm.position.y = -20 + rise * 32;
+    let climb = (progress - 0.6)/0.2;
+    climb = Math.min(Math.max(climb, 0), 1);
+    let baseY = 3+climb*9;
+    const depth = Math.max(-75 - camera.position.z, 0);
+    baseY = baseY - depth * 0.25;
+    camera.rotation.x = -0.25 * climb;
+    ground.visible = depth<1;
+    const inside = Math.min(depth/10,1);
+    scene.fog.color.lerpColors(desertColor, throatColor, inside);
+    scene.background = scene.fog.color;
+    camera.position.x =(Math.random()-0.5)*shake;
+    camera.position.y= baseY + (Math.random()-0.5)*shake;
+    camera.position.y = baseY+ (Math.random()-0.5)*shake;
     renderer.render(scene, camera);
     requestAnimationFrame(animate);
+
+    let open = (progress-0.6)/0.15;
+    open = Math.min(Math.max(open, 0), 1);
+    for (const hinge of petals){
+        hinge.rotation.y = open*1.3;
+    }
 }
 animate();
 window.addEventListener('resize', () =>{
