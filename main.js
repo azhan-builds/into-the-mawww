@@ -82,20 +82,37 @@ for (let i=0; i<40; i++){
     ring.position.z = -i*5;
     worm.add(ring);
 }
-const petals = [];
-for (let i =0; i<6; i++){
+const petals= [];
+const petalSkin = wormSkin.clone();
+petalSkin.side = THREE.FrontSide;
+const flesh = new THREE.MeshStandardMaterial({color: "#7a2e20", roughness: 0.8, flatShading: true, side: THREE.BackSide});
+for (let i=0; i<6; i++){
     const angle = (i/6) * Math.PI*2;
+    const length = 10 + Math.random()* 4;
     const spin = new THREE.Group();
     spin.rotation.z = angle;
     worm.add(spin);
     const hinge = new THREE.Group();
     hinge.position.set(8.6, 0, 2.7);
     spin.add(hinge);
-    const petalShape = new THREE.CylinderGeometry(0, 8.6,12,8, 1, true, Math.PI/3, Math.PI/3);
-    const petal = new THREE.Mesh(petalShape, wormSkin);
-    petal.rotation.x= Math.PI/2;
-    petal.position.set(-8.6, 0, 6);
-    hinge.add(petal);
+    const petalShape = new THREE.CylinderGeometry(0, 8.6, length, 8, 6, true, Math.PI/3, Math.PI/3);
+    const p = petalShape.attributes.position;
+    for (let v=0; v<p.count; v++){
+        const fromBase = (p.getY(v)+ length/2) / length;
+        const bump = 1+ (Math.random()-0.5) * 0.3 * fromBase;
+        p.setX(v, p.getX(v) * bump);
+        p.setZ(v, p.getZ(v) *bump);
+    }
+
+    const skinMesh = new THREE.Mesh(petalShape, petalSkin);
+    const fleshMesh = new THREE.Mesh(petalShape, flesh);
+    for (const m of [skinMesh, fleshMesh]){
+        m.rotation.x = Math.PI / 2;
+        m.position.set(-8.6, 0, length/2);
+        hinge.add(m);
+    }
+    hinge.userData.delay = Math.random()*0.05;
+    hinge.userData.wide = 1.1 + Math.random() * 0.4;
     petals.push(hinge);
 }
 
@@ -426,14 +443,15 @@ function animate(){
         throatLight.intensity = inside * (80 + glow * 80);
 
     }
+    
+    for (const hinge of petals){
+        let o = (progress - 0.6 - hinge.userData.delay) / 0.15;
+        o = Math.min(Math.max(o, 0), 1);
+        hinge.rotation.y = o * hinge.userData.wide;
+    }
+
     renderer.render(scene, camera);
     requestAnimationFrame(animate);
-
-    let open = (progress-0.6)/0.15;
-    open = Math.min(Math.max(open, 0), 1);
-    for (const hinge of petals){
-        hinge.rotation.y = open*1.3;
-    }
 }
 animate();
 window.addEventListener('resize', () =>{
