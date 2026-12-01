@@ -144,6 +144,9 @@ let nextThump = 0;
 let thumpCount = 0;
 let lastThump = -10;
 let roared = false;
+let nextBeat = 0;
+let beatCount = 0;
+let lastBeat = -10;
 
 function startSound(){
     audio = new AudioContext();
@@ -194,6 +197,7 @@ function thump(){
     body.frequency.setValueAtTime(90, now);
     body.frequency.exponentialRampToValueAtTime(50, now+0.15);
     bodyAmp.gain.setValueAtTime(0.7, now);
+    bodyAmp.gain.exponentialRampToValueAtTime(0.001, now+0.25);
     body.connect(bodyAmp);
     bodyAmp.connect(audio.destination);
     body.start(now);
@@ -235,6 +239,20 @@ function roar(){
     }
 }
 
+function beat(strength){
+    const now = audio.currentTime;
+    const osc = audio.createOscillator();
+    const amp = audio.createGain();
+    osc.frequency.setValueAtTime(70, now);
+    osc.frequency.exponentialRampToValueAtTime(35, now + 0.2);
+    amp.gain.setValueAtTime(strength, now);
+    amp.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+    osc.connect(amp);
+    amp.connect(audio.destination);
+    osc.start(now);
+    osc.stop(now+0.35);
+}
+
 const startScreen = document.querySelector("#start");
 startScreen.addEventListener("click", ()=> {
     startSound();
@@ -268,7 +286,7 @@ for (let i=0; i<300; i++){
 
 function drawDust(){
     ctx.clearRect(0,0, dust.width, dust.height);
-    ctx.fillStyle = "rgba(232, 162, 92, 0.5";
+    ctx.fillStyle = "rgba(232, 162, 92, 0.5)";
     for (const g of grains){
         g.x += g.speed;
         g.y += Math.sin(g.x*0.01)*0.3;
@@ -373,7 +391,7 @@ function animate(){
     if (volume){
         let hush=1;
         if (progress > 0.45 && progress<0.5){hush = 0.03;}
-        volume.gain.value = 0.1 + shake*2 + rise * (1-inside)* 0.8 + inside *0.4 * hush;
+        volume.gain.value = (0.1 + shake*2 + rise * (1-inside)* 0.8 + inside *0.4) * hush;
         filter.frequency.value = 80 +rise * 250 * (1-inside);
         windFilter.frequency.value = 500+Math.sin(time*0.7)*300;
         windVolume.gain.value = 0.15 * (1-inside) * hush;
@@ -391,6 +409,22 @@ function animate(){
         if (rise === 0){
             roared = false;
         }
+
+        if (inside>0.5 && audio.currentTime > nextBeat){
+            beatCount++;
+            if (beatCount % 2 === 1){
+                beat(0.9);
+                lastBeat = time;
+                nextBeat = audio.currentTime +0.3;
+            } else{
+                beat(0.6);
+                const rest = 1.4 - Math.min(depth/75, 1)* 0.8;
+                nextBeat = audio.currentTime + rest;
+            }
+        }
+        const glow = Math.max(0, 1-(time - lastBeat)/ 0.4);
+        throatLight.intensity = inside * (80 + glow * 80);
+
     }
     renderer.render(scene, camera);
     requestAnimationFrame(animate);
