@@ -155,6 +155,48 @@ startScreen.addEventListener("click", ()=> {
     document.body.style.overflow = "auto";
 });
 
+const title= document.querySelector("#start h1");
+const letters = title.textContent.split('');
+title.textContent = '';
+letters.forEach((letter,i)=>{
+    const span = document.createElement("span");
+    span.textContent = letter=== ' '? '\u00a0' : letter;
+    span.style.animationDelay = i* 0.1 + 's';
+    title.appendChild(span);
+});
+
+const dust = document.querySelector("#dust");
+const ctx = dust.getContext("2d");
+dust.width = window.innerWidth;
+dust.height = window.innerHeight;
+const grains =[];
+for (let i=0; i<300; i++){
+    grains.push({
+        x: Math.random() * dust.width,
+        y: Math.random()*dust.height,
+        speed: 0.5 + Math.random()*2,
+        size: Math.random()*2
+    });
+}
+
+function drawDust(){
+    ctx.clearRect(0,0, dust.width, dust.height);
+    ctx.fillStyle = "rgba(232, 162, 92, 0.5";
+    for (const g of grains){
+        g.x += g.speed;
+        g.y += Math.sin(g.x*0.01)*0.3;
+        if (g.x > dust.width){
+            g.x = 0;
+            g.y = Math.random()*dust.height;
+        }
+        ctx.fillRect( g.x, g.y, g.size, g.size);
+    }
+    if(!startScreen.classList.contains('hidden')){
+        requestAnimationFrame(drawDust);
+    }
+}
+drawDust();
+
 let emergedAt = null;
 let progress = 0;
 window.addEventListener('scroll', () =>{

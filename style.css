@@ -26,6 +26,7 @@ body{
     transition: opacity 1.5s;
     justify-content: center;
     flex-direction: column;
+    background:#1a0603;
     
 }
 
@@ -37,10 +38,37 @@ body{
 
 #start .hint{
     font-size:  0.8rem;
-    opacity: 0.6;
+    color: rgba(232, 162, 92, 0.6);
 }
 
 #start.hidden {
     opacity: 0;
     pointer-events: none;
+}
+
+#dust{
+    position: absolute;
+    height: 100%;
+    width:100%;
+    inset: 0;
+}
+
+#start h1, #start p{
+    position: relative;
+}
+
+#start h1 span{
+    animation: appear 0.8s forwards;
+    opacity: 0;
+}
+
+#start p{
+    animation: appear 1s forwards;
+    animation-delay: 1.8s;
+    opacity: 0;
+}
+
+@keyframes appear {
+    from {opacity: 0; filter:blur(8px);}
+    to {opacity: 1; filter: blur(0);}
 }
