@@ -143,6 +143,7 @@ let windFilter = null;
 let nextThump = 0;
 let thumpCount = 0;
 let lastThump = -10;
+let roared = false;
 
 function startSound(){
     audio = new AudioContext();
@@ -207,6 +208,31 @@ function thump(){
     knockAmp.connect(audio.destination);
     knock.start(now);
     knock.stop(now+0.05);
+}
+
+function roar(){
+    const now = audio.currentTime;
+    const growlFilter = audio.createBiquadFilter();
+    growlFilter.type = "lowpass";
+    growlFilter.frequency.setValueAtTime(200, now);
+    growlFilter.frequency.linearRampToValueAtTime(900, now+1);
+    growlFilter.frequency.linearRampToValueAtTime(150, now+4);
+    const growlAmp = audio.createGain();
+    growlAmp.gain.setValueAtTime(0.001, now);
+    growlAmp.gain.exponentialRampToValueAtTime(0.6, now + 0.8);
+    growlAmp.gain.exponentialRampToValueAtTime(0.001, now+4.5);
+    growlFilter.connect(growlAmp);
+    growlAmp.connect(audio.destination);
+
+    for (const pitch of [55, 58, 82]){
+        const osc=audio.createOscillator();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(pitch, now);
+        osc.frequency.linearRampToValueAtTime(pitch * 0.7, now+4.5);
+        osc.connect(growlFilter);
+        osc.start(now);
+        osc.stop(now + 4.5);
+    }
 }
 
 const startScreen = document.querySelector("#start");
@@ -276,7 +302,7 @@ function animate(){
     camera.position.z+=(targetZ-camera.position.z)*0.05;
     
     let shake = 0;
-    if (progress>0.3 &&progress<0.5){
+    if (progress>0.3 &&progress<0.45){
         shake=(progress - 0.3)*2;
     }
     let rise = (progress - 0.5)/0.1;
@@ -345,15 +371,25 @@ function animate(){
     sandDust.visible = depth < 1;
 
     if (volume){
-        volume.gain.value = 0.1 + shake*2 + rise * (1-inside)* 0.8 + inside *0.4;
+        let hush=1;
+        if (progress > 0.45 && progress<0.5){hush = 0.03;}
+        volume.gain.value = 0.1 + shake*2 + rise * (1-inside)* 0.8 + inside *0.4 * hush;
         filter.frequency.value = 80 +rise * 250 * (1-inside);
         windFilter.frequency.value = 500+Math.sin(time*0.7)*300;
-        windVolume.gain.value = 0.15 * (1-inside);
+        windVolume.gain.value = 0.15 * (1-inside) * hush;
         if (progress < 0.3 && intro >= 1 && audio.currentTime>nextThump){
             thump();
             lastThump = time;
             thumpCount++;
             nextThump = audio.currentTime + 2;
+        }
+
+        if (rise > 0 && !roared){
+            roar();
+            roared = true;
+        }
+        if (rise === 0){
+            roared = false;
         }
     }
     renderer.render(scene, camera);
