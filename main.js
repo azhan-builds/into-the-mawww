@@ -152,7 +152,7 @@ const startScreen = document.querySelector("#start");
 startScreen.addEventListener("click", ()=> {
     startSound();
     startScreen.classList.add('hidden');
-    document.body.style.overflow = "auto";
+    introStart = clock.getElapsedTime();
 });
 
 const title= document.querySelector("#start h1");
@@ -198,10 +198,16 @@ function drawDust(){
 drawDust();
 
 let emergedAt = null;
+let introStart = null;
+const hint = document.querySelector('#hint');
+let hasScrolled = false;
 let progress = 0;
 window.addEventListener('scroll', () =>{
     const maxScroll = document.body.scrollHeight - window.innerHeight;
     progress=window.scrollY/maxScroll;
+    if (window.scrollY > 50){
+        hasScrolled =true;
+    }
 });
 function animate(){
     let targetZ = 10-progress*100;
@@ -230,14 +236,25 @@ function animate(){
     sun.intensity = 2*(1-inside);
 
     const time = clock.getElapsedTime();
+    let intro = 0;
+    if (introStart !== null){
+        intro=Math.min((time-introStart)/ 4, 1);
+    }
+    const ease = 1-Math.pow(1-intro, 3);
+    camera.rotation.x = -0.25 * climb - (1-ease)*0.9;
+    if (intro >= 1){
+        document.body.style.overflow = "auto";
+        hint.classList.toggle('show', !hasScrolled);
+    }
+
     const outside = 1-inside;
     worm.position.x = Math.sin(time * 0.4) * 1.5 * outside;
     worm.rotation.y = Math.sin(time * 0.5) * 0.08 * outside;
     worm.rotation.x = -0.6 + climb * 0.35 + Math.sin(time * 0.8) * 0.03 * outside;
 
     camera.position.x =(Math.random()-0.5)*shake;
-    camera.position.y= baseY + (Math.random()-0.5)*shake;
-    camera.position.y = baseY+ (Math.random()-0.5)*shake;
+    camera.position.y= baseY + (Math.random()-0.5)*shake + (1-ease) * 60;
+    
 
     if (rise < 1){
         emergedAt = null;

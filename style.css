@@ -72,3 +72,25 @@ body{
     from {opacity: 0; filter:blur(8px);}
     to {opacity: 1; filter: blur(0);}
 }
+
+#hint{
+    font-family: Georgia, serif;
+    font-size: 3rem;
+    font-weight:normal;
+    opacity:0;
+    position: fixed;
+    left: 50%;
+    top:50%;
+    color: #1a0603;
+    margin:0;
+    transform: translate(-50%, -50%);
+    text-transform: uppercase;
+    letter-spacing: 0.3emm;
+    transition: opacity 1.5s;
+    pointer-events: none;
+    z-index: 5;
+}
+
+#hint.show{
+    opacity:0.8;
+}
