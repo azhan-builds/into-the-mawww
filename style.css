@@ -2,6 +2,7 @@ body{
     margin:0;
     background:black;
     height:1000vh;
+    overflow: hidden;
 }
 
 #scene{
@@ -10,4 +11,36 @@ body{
     left:0;
     width:100%;
     height:100%;
+}
+
+#start {
+    position: fixed;
+    color:#e8a25c;
+    font-family: Georgia, serif;
+    cursor: pointer;
+    align-items: center;
+    inset: 0;
+    z-index: 10;
+    display:flex;
+    text-transform: uppercase;
+    transition: opacity 1.5s;
+    justify-content: center;
+    flex-direction: column;
+    
+}
+
+#start h1{
+    font-weight: normal;
+    margin: 0 0 1rem;
+    font-size: 3rem;
+}
+
+#start .hint{
+    font-size:  0.8rem;
+    opacity: 0.6;
+}
+
+#start.hidden {
+    opacity: 0;
+    pointer-events: none;
 }

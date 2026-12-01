@@ -120,6 +120,41 @@ const sandDust = new THREE.Points(sandGeo, new THREE.PointsMaterial({color:'#8a5
 scene.add(sandDust);
 sandDust.frustumCulled = false;
 
+history.scrollRestoration = "manual";
+let volume = null;
+let filter= null;
+
+function startSound(){
+    const audio = new AudioContext();
+    const buffer = audio.createBuffer(1, audio.sampleRate * 2, audio.sampleRate);
+    const data = buffer.getChannelData(0);
+    let value = 0;
+    for (let i=0; i<data.length; i++){
+        value += (Math.random() - 0.5)* 0.1;
+        value *= 0.99;
+        data[i] = value;
+    }
+
+    const noise = audio.createBufferSource();
+    noise.buffer = buffer;
+    noise.loop = true;
+    filter = audio.createBiquadFilter();
+    filter.type = 'lowpass';
+    volume = audio.createGain();
+    volume.gain.value = 0;
+    noise.connect(filter);
+    filter.connect(volume);
+    volume.connect(audio.destination);
+    noise.start();
+}
+
+const startScreen = document.querySelector("#start");
+startScreen.addEventListener("click", ()=> {
+    startSound();
+    startScreen.classList.add('hidden');
+    document.body.style.overflow = "auto";
+});
+
 let emergedAt = null;
 let progress = 0;
 window.addEventListener('scroll', () =>{
@@ -183,6 +218,11 @@ function animate(){
     }
     sandGeo.attributes.position.needsUpdate = true;
     sandDust.visible = depth < 1;
+
+    if (volume){
+        volume.gain.value = 0.1 + shake*2 + rise * (1-inside)* 0.8 + inside *0.4;
+        filter.frequency.value = 80 +rise * 250 * (1-inside);
+    }
     renderer.render(scene, camera);
     requestAnimationFrame(animate);
 
