@@ -5,7 +5,7 @@ const renderer = new THREE.WebGLRenderer({ canvas });
 renderer.setSize(window.innerWidth, window.innerHeight);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#e8a25c');
-scene.fog = new THREE.Fog('#e8a25c', 10, 80);
+scene.fog = new THREE.Fog('#e8a25c', 10, 120);
 const desertColor = new THREE.Color('#e8a25c');
 const throatColor = new THREE.Color('#1a0603');
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth/ window.innerHeight, 0.1, 200);
@@ -33,6 +33,20 @@ scene.add(new THREE.AmbientLight('#ffb070', 0.5));
 const throatLight = new THREE.PointLight("#ff4a1a", 0, 40);
 camera.add(throatLight);
 scene.add(camera);
+
+const metal = new THREE.MeshStandardMaterial({color: "#3a3632", metalness: 0.6, roughness: 0.5});
+const thumper = new THREE.Group();
+thumper.position.set(0, -0.7, -68);
+scene.add(thumper);
+const base = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.9, 0.3, 8), metal);
+base.position.y = 0.15;
+thumper.add(base);
+const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 4, 8), metal);
+pole.position.y = 2;
+thumper.add(pole);
+const hammer = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.8, 8), metal);
+hammer.position.y = 0.7;
+thumper.add(hammer);
 
 const worm = new THREE.Group();
 scene.add(worm);
@@ -123,9 +137,15 @@ sandDust.frustumCulled = false;
 history.scrollRestoration = "manual";
 let volume = null;
 let filter= null;
+let audio = null;
+let windVolume = null;
+let windFilter = null;
+let nextThump = 0;
+let thumpCount = 0;
+let lastThump = -10;
 
 function startSound(){
-    const audio = new AudioContext();
+    audio = new AudioContext();
     const buffer = audio.createBuffer(1, audio.sampleRate * 2, audio.sampleRate);
     const data = buffer.getChannelData(0);
     let value = 0;
@@ -146,6 +166,47 @@ function startSound(){
     filter.connect(volume);
     volume.connect(audio.destination);
     noise.start();
+
+    const windBuffer = audio.createBuffer(1, audio.sampleRate*2, audio.sampleRate);
+    const windData = windBuffer.getChannelData(0);
+    for (let i=0; i<windData.length; i++){
+        windData[i]= Math.random() * 2-1;
+    }
+    const wind = audio.createBufferSource();
+    wind.buffer = windBuffer;
+    wind.loop = true;
+    windFilter = audio.createBiquadFilter();
+    windFilter.type = "bandpass";
+    windFilter.Q.value = 1.5;
+    windVolume = audio.createGain();
+    windVolume.gain.value =0;
+    wind.connect(windFilter);
+    windFilter.connect(windVolume);
+    windVolume.connect(audio.destination);
+    wind.start();
+}
+
+function thump(){
+    const now = audio.currentTime;
+    const body = audio.createOscillator();
+    const bodyAmp = audio.createGain();
+    body.frequency.setValueAtTime(90, now);
+    body.frequency.exponentialRampToValueAtTime(50, now+0.15);
+    bodyAmp.gain.setValueAtTime(0.7, now);
+    body.connect(bodyAmp);
+    bodyAmp.connect(audio.destination);
+    body.start(now);
+    body.stop(now+0.25);
+    const knock = audio.createOscillator();
+    const knockAmp = audio.createGain();
+    knock.type = 'square';
+    knock.frequency.value = 900;
+    knockAmp.gain.setValueAtTime(0.12, now);
+    knockAmp.gain.exponentialRampToValueAtTime(0.001, now+0.05);
+    knock.connect(knockAmp);
+    knockAmp.connect(audio.destination);
+    knock.start(now);
+    knock.stop(now+0.05);
 }
 
 const startScreen = document.querySelector("#start");
@@ -221,6 +282,10 @@ function animate(){
     let rise = (progress - 0.5)/0.1;
     rise= Math.min(Math.max(rise, 0), 1);
     worm.position.y = -20 + rise * 28;
+    const since = clock.getElapsedTime() - lastThump;
+    hammer.position.y = 0.7 + Math.min(since/ 1.5, 1)*2.6;
+    thumper.position.y = -0.7 - rise * 10;
+
     let climb = (progress - 0.6)/0.2;
     climb = Math.min(Math.max(climb, 0), 1);
     let baseY = 3+climb*5;
@@ -230,6 +295,7 @@ function animate(){
     ground.visible = depth<1;
     const inside = Math.min(depth/10,1);
     scene.fog.color.lerpColors(desertColor, throatColor, inside);
+    scene.fog.far = 120 - inside * 40;
     scene.background = scene.fog.color;
 
     throatLight.intensity = inside * 100;
@@ -281,6 +347,14 @@ function animate(){
     if (volume){
         volume.gain.value = 0.1 + shake*2 + rise * (1-inside)* 0.8 + inside *0.4;
         filter.frequency.value = 80 +rise * 250 * (1-inside);
+        windFilter.frequency.value = 500+Math.sin(time*0.7)*300;
+        windVolume.gain.value = 0.15 * (1-inside);
+        if (progress < 0.3 && intro >= 1 && audio.currentTime>nextThump){
+            thump();
+            lastThump = time;
+            thumpCount++;
+            nextThump = audio.currentTime + 2;
+        }
     }
     renderer.render(scene, camera);
     requestAnimationFrame(animate);
