@@ -104,6 +104,23 @@ for (let r=0; r<12; r++){
 worm.position.set(0, -20, -75);
 worm.rotation.x = -0.25;
 
+const clock =  new THREE.Clock();
+const sandCount = 1500;
+const sandPos = new Float32Array(sandCount*3);
+const sandSpeed = [];
+
+for (let i=0; i < sandCount; i++){
+    sandPos[i*3+1]= -100;
+    sandSpeed.push(0.05+Math.random() * 0.15);
+}
+const sandGeo = new THREE.BufferGeometry();
+sandGeo.setAttribute('position', new THREE.BufferAttribute(sandPos, 3));
+const sandDust = new THREE.Points(sandGeo, new THREE.PointsMaterial({color:'#8a5a30', size:0.4})
+);
+scene.add(sandDust);
+sandDust.frustumCulled = false;
+
+let emergedAt = null;
 let progress = 0;
 window.addEventListener('scroll', () =>{
     const maxScroll = document.body.scrollHeight - window.innerHeight;
@@ -120,10 +137,10 @@ function animate(){
     }
     let rise = (progress - 0.5)/0.1;
     rise= Math.min(Math.max(rise, 0), 1);
-    worm.position.y = -20 + rise * 32;
+    worm.position.y = -20 + rise * 28;
     let climb = (progress - 0.6)/0.2;
     climb = Math.min(Math.max(climb, 0), 1);
-    let baseY = 3+climb*9;
+    let baseY = 3+climb*5;
     const depth = Math.max(-75 - camera.position.z, 0);
     baseY = baseY - depth * 0.25;
     camera.rotation.x = -0.25 * climb;
@@ -134,9 +151,38 @@ function animate(){
 
     throatLight.intensity = inside * 100;
     sun.intensity = 2*(1-inside);
+
+    const time = clock.getElapsedTime();
+    const outside = 1-inside;
+    worm.position.x = Math.sin(time * 0.4) * 1.5 * outside;
+    worm.rotation.y = Math.sin(time * 0.5) * 0.08 * outside;
+    worm.rotation.x = -0.6 + climb * 0.35 + Math.sin(time * 0.8) * 0.03 * outside;
+
     camera.position.x =(Math.random()-0.5)*shake;
     camera.position.y= baseY + (Math.random()-0.5)*shake;
     camera.position.y = baseY+ (Math.random()-0.5)*shake;
+
+    if (rise < 1){
+        emergedAt = null;
+    } else if (emergedAt === null){
+        emergedAt = time;
+    }
+    let pour = 1;
+    if (emergedAt !== null){
+        pour = 1-(time-emergedAt)/3;
+    }
+
+    for (let i = 0; i<sandCount; i++){
+        sandPos[i*3+1] -= sandSpeed[i];
+        if (sandPos[i*3+1] < 0 && rise>0 && Math.random() < pour){
+            const a = Math.random()* Math.PI * 2;
+            sandPos[i * 3] = worm.position.x + Math.cos(a) * 10;
+            sandPos[i * 3 + 1] = worm.position.y + Math.sin(a) * 10;
+            sandPos[i *3 + 2] = -75 - Math.random() * 12;       
+        }
+    }
+    sandGeo.attributes.position.needsUpdate = true;
+    sandDust.visible = depth < 1;
     renderer.render(scene, camera);
     requestAnimationFrame(animate);
 
