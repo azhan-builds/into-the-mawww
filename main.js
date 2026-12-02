@@ -340,6 +340,22 @@ function beat(strength){
     osc.stop(now+0.35);
 }
 
+function hum(){
+    const now = audio.currentTime;
+    const amp = audio.createGain();
+    amp.gain.setValueAtTime(0.001, now);
+    amp.gain.exponentialRampToValueAtTime(0.25, now+3);
+    amp.gain.exponentialRampToValueAtTime(0.001, now + 14);
+    amp.connect(audio.destination);
+    for ( const pitch of [55, 82.5, 110]){
+        const osc = audio.createOscillator();
+        osc.frequency.value = pitch;
+        osc.connect(amp);
+        osc.start(now);
+        osc.stop(now + 14);
+    }
+}
+
 const startScreen = document.querySelector("#start");
 startScreen.addEventListener("click", ()=> {
     startSound();
@@ -484,6 +500,9 @@ function animate(){
         worm.visible = !ending;
         flash.classList.toggle('go', ending);
         endScreen.classList.toggle('show', ending);
+        if (ending && audio){
+            hum();
+        }
     }
     if (ended){
         scene.background = spaceColor;
@@ -494,6 +513,7 @@ function animate(){
     if (volume){
         let hush=1;
         if (progress > 0.45 && progress<0.5){hush = 0.03;}
+        if (ended){hush=0;}
         volume.gain.value = (0.1 + shake*2 + rise * (1-inside)* 0.8 + inside *0.4) * hush;
         filter.frequency.value = 80 +rise * 250 * (1-inside);
         windFilter.frequency.value = 500+Math.sin(time*0.7)*300;
@@ -513,7 +533,7 @@ function animate(){
             roared = false;
         }
 
-        if (inside>0.5 && audio.currentTime > nextBeat){
+        if (!ended && inside>0.5 && audio.currentTime > nextBeat){
             beatCount++;
             if (beatCount % 2 === 1){
                 beat(0.9);
