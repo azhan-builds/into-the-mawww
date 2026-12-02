@@ -149,6 +149,9 @@ for (let r=0; r<12; r++){
         worm.add(tooth);
     }
 }
+
+
+
 worm.position.set(0, -20, -75);
 worm.rotation.x = -0.25;
 
@@ -186,6 +189,37 @@ const spiceGeo = new THREE.BufferGeometry();
 spiceGeo.setAttribute('position', new THREE.BufferAttribute(spicePos, 3));
 const spiceGlow = new THREE.PointsMaterial({color:"#ffb347", size: 0.12, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false});
 spice.add(new THREE.Points(spiceGeo, spiceGlow));
+
+const space = new THREE.Group();
+space.visible = false;
+camera.add(space);
+const starCount = 2000;
+const starPos = new Float32Array(starCount * 3);
+for (let i=0; i<starCount; i++){
+    const a = Math.random() * Math.PI * 2;
+    const h = Math.random() * 2-1;
+    const r = Math.sqrt(1 - h*h);
+    starPos[i *3]= Math.cos(a)* r * 150;
+    starPos[i * 3 + 1]= h * 150;
+    starPos[i * 3+2] = Math.sin(a) * r * 150;
+}
+const starGeo = new THREE.BufferGeometry();
+starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+space.add(new THREE.Points(starGeo, new THREE.PointsMaterial({color: "#fff4e0", size: 2, sizeAttenuation: false, fog:false})));
+
+const planet = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(60, 3),
+    new THREE.MeshStandardMaterial({color: "#d9a066", roughness: 1, flatShading:true, fog: false})
+);
+planet.position.set(0, -75, -110);
+space.add(planet);
+const starLight = new THREE.PointLight("#fff4e0", 3, 0, 0);
+starLight.position.set(80, 40, -60);
+space.add(starLight);
+const spaceColor = new THREE.Color("#05030a");
+const flash = document.querySelector("#flash");
+const endScreen = document.querySelector("#end");
+let ended= false;
 
 history.scrollRestoration = "manual";
 let volume = null;
@@ -443,6 +477,20 @@ function animate(){
     spice.visible = inside > 0;
     spice.rotation.z = time * 0.05;
 
+    const ending = progress > 0.97;
+    if (ending !== ended){
+        ended = ending;
+        space.visible = ending;
+        worm.visible = !ending;
+        flash.classList.toggle('go', ending);
+        endScreen.classList.toggle('show', ending);
+    }
+    if (ended){
+        scene.background = spaceColor;
+        spice.visible = false;
+        planet.rotation.y = time*0.02;
+    }
+
     if (volume){
         let hush=1;
         if (progress > 0.45 && progress<0.5){hush = 0.03;}
@@ -490,6 +538,8 @@ function animate(){
             ring.scale.x =  s;
             ring.scale.z = s;
         }
+
+        
 
     }
     
