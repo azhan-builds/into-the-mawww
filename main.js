@@ -56,6 +56,16 @@ const wormSkin = new THREE.MeshStandardMaterial({
     flatShading: true,
     side: THREE.DoubleSide
 });
+
+const wetFlesh = new THREE.MeshStandardMaterial({
+    color: '#5e1f16',
+    roughness: 0.35,
+    metalness: 0.1,
+    flatShading: true,
+    side: THREE.BackSide
+});
+
+const wormRings=[]
 for (let i=0; i<40; i++){
     const ringShape = new THREE.CylinderGeometry(8.6, 8, 5.4, 48, 6, true);
     const bumps =[];
@@ -76,11 +86,18 @@ for (let i=0; i<40; i++){
     }
 
     const ringSkin = wormSkin.clone();
-    ringSkin.color.offsetHSL(0, 0, (Math.random() -0.5)* 0.06);
-    const ring = new THREE.Mesh(ringShape, ringSkin);
-    ring.rotation.x = Math.PI/2;
-    ring.position.z = -i*5;
-    worm.add(ring);
+    ringSkin.side = THREE.FrontSide;
+    ringSkin.color.offsetHSL(0, 0, (Math.random() - 0.5) * 0.06);
+    const ringFlesh = wetFlesh.clone();
+    ringFlesh.color.offsetHSL(0, 0, (Math.random() - 0.5)* 0.08);
+    for ( const mat of [ringSkin, ringFlesh]){
+        const ring = new THREE.Mesh(ringShape, mat);
+        ring.rotation.x = Math.PI / 2;
+        ring.position.z = -i * 5;
+        worm.add(ring);
+        ring.userData.index = i;
+        wormRings.push(ring);
+    }
 }
 const petals= [];
 const petalSkin = wormSkin.clone();
@@ -441,6 +458,16 @@ function animate(){
         }
         const glow = Math.max(0, 1-(time - lastBeat)/ 0.4);
         throatLight.intensity = inside * (80 + glow * 80);
+        for (const ring of wormRings){
+            const t = time - lastBeat - ring.userData.index * 0.03;
+            let squeeze = 0;
+            if (t>0){
+                squeeze = Math.max(0, 1-t/0.4);
+            }
+            const s = 1 - squeeze * 0.03 * inside;
+            ring.scale.x =  s;
+            ring.scale.z = s;
+        }
 
     }
     
