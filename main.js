@@ -167,6 +167,25 @@ const sandDust = new THREE.Points(sandGeo, new THREE.PointsMaterial({color:'#8a5
 );
 scene.add(sandDust);
 sandDust.frustumCulled = false;
+const spice = new THREE.Group();
+spice.position.set(0, 8, -75);
+spice.rotation.x = -0.25;
+scene.add(spice);
+
+const spiceCount = 600;
+const spicePos = new Float32Array(spiceCount * 3);
+for (let i = 0; i < spiceCount; i++){
+    const a = Math.random()*Math.PI * 2;
+    const r = Math.random() * 6;
+    spicePos[i * 3]= Math.cos(a) * r;
+    spicePos[i * 3+1] = Math.sin(a) * r;
+    spicePos[i*3+2] = -Math.random() * 90;
+}
+
+const spiceGeo = new THREE.BufferGeometry();
+spiceGeo.setAttribute('position', new THREE.BufferAttribute(spicePos, 3));
+const spiceGlow = new THREE.PointsMaterial({color:"#ffb347", size: 0.12, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false});
+spice.add(new THREE.Points(spiceGeo, spiceGlow));
 
 history.scrollRestoration = "manual";
 let volume = null;
@@ -421,6 +440,8 @@ function animate(){
     }
     sandGeo.attributes.position.needsUpdate = true;
     sandDust.visible = depth < 1;
+    spice.visible = inside > 0;
+    spice.rotation.z = time * 0.05;
 
     if (volume){
         let hush=1;
@@ -458,6 +479,7 @@ function animate(){
         }
         const glow = Math.max(0, 1-(time - lastBeat)/ 0.4);
         throatLight.intensity = inside * (80 + glow * 80);
+        spiceGlow.opacity = 0.6 + glow * 0.4;
         for (const ring of wormRings){
             const t = time - lastBeat - ring.userData.index * 0.03;
             let squeeze = 0;
